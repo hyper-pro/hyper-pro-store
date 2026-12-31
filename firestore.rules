@@ -1,0 +1,286 @@
+rules_version = '2';
+
+// ===============================================================
+// Hyper Pro Store — Cloud Firestore Security Rules
+// Project ID: hyper-pro-store
+// ===============================================================
+//
+// WARNING:
+// Authentication is currently DISABLED per owner request so that
+// admin.html can access and manage products/settings directly
+// without signing in with Firebase Auth.
+//
+// Because write rules do not require authentication, ANYONE who
+// knows the Firestore project ID could potentially call write
+// endpoints directly (within the schema limits below) unless
+// Firebase Auth or Firebase App Check is enabled later.
+//
+// Security Note: Because `admin_secrets/github` is readable/writable
+// without authentication per owner request (so GitHub settings persist
+// across browsers/sessions without a login screen), you should use a
+// fine-grained Personal Access Token (PAT) scoped strictly to the single
+// image-assets repository with ONLY `Contents: Read and write` permission
+// (and an appropriate expiration) until Firebase Auth is enabled.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: products
+// Document ID: {productId}
+// Fields:
+//   - productId: string (required, 1..40 chars)
+//   - name: string (required, 1..120 chars)
+//   - tagline: string (required, 0..240 chars)
+//   - description: string (required, 0..10000 chars)
+//   - category: string (required, 1..50 chars)
+//   - price: number (required, 0..100000000; must be 0 when isFree == true)
+//   - currency: string (optional, 0..10 chars)
+//   - isFree: bool (required)
+//   - downloadUrl: string (required, 0..1000 chars; empty or ^https?://)
+//   - tags: list (required, max 10 items)
+//   - coverImage: string (required, 0..1000 chars; empty or ^https?://)
+//   - gallery: list (required, max 20 items)
+//   - version: string (required, 0..40 chars)
+//   - platform: string (required, 0..100 chars)
+//   - featured: bool (required)
+//   - status: string (required, 'published' or 'draft')
+//   - createdAt: timestamp (required, immutable after creation)
+//   - updatedAt: timestamp (required)
+//
+// Document: settings/store
+// Fields (public storefront config):
+//   - storeName: string (required, 1..80 chars)
+//   - tagline: string (optional, 0..240 chars)
+//   - whatsappNumber: string (optional, 0..25 chars)
+//   - supportEmail: string (optional, 0..120 chars; empty or valid email)
+//   - currencySymbol: string (optional, 0..10 chars)
+//   - currencyCode: string (optional, 0..10 chars)
+//   - updatedAt: timestamp (optional)
+//
+// Document: admin_secrets/github
+// Fields (persisted GitHub asset upload config):
+//   - repo: string (required, 0..140 chars)
+//   - branch: string (required, 0..80 chars)
+//   - folder: string (required, 0..140 chars)
+//   - token: string (required, 0..300 chars)
+//   - updatedAt: timestamp (optional)
+//   NOTE: get allowed, list/delete denied; use a fine-grained PAT scoped
+//   strictly to the single image-assets repository until Auth is enabled.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Helper Functions
+    // ---------------------------------------------------------------
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.matches('^https?://.*');
+    }
+
+    function isValidOptionalUrlString(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        (val.size() == 0 || isValidHttpUrl(val));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidOptionalEmail(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || isValidEmail(data[field]))
+      );
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators (used in both create and update)
+    // ---------------------------------------------------------------
+
+    function isValidProduct(data) {
+      let allowedFields = [
+        'productId',
+        'name',
+        'tagline',
+        'description',
+        'category',
+        'price',
+        'currency',
+        'isFree',
+        'downloadUrl',
+        'tags',
+        'coverImage',
+        'gallery',
+        'version',
+        'platform',
+        'featured',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'productId',
+        'name',
+        'tagline',
+        'description',
+        'category',
+        'price',
+        'isFree',
+        'downloadUrl',
+        'tags',
+        'coverImage',
+        'gallery',
+        'version',
+        'platform',
+        'featured',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, requiredFields) &&
+        isValidString(data.productId, 1, 40) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.tagline, 0, 240) &&
+        isValidString(data.description, 0, 10000) &&
+        isValidString(data.category, 1, 50) &&
+        data.price is number &&
+        data.price >= 0 &&
+        data.price <= 100000000 &&
+        isValidOptionalString(data, 'currency', 0, 10) &&
+        data.isFree is bool &&
+        (!data.isFree || data.price == 0) &&
+        isValidOptionalUrlString(data.downloadUrl, 1000) &&
+        isValidList(data.tags, 10) &&
+        isValidOptionalUrlString(data.coverImage, 1000) &&
+        isValidList(data.gallery, 20) &&
+        isValidString(data.version, 0, 40) &&
+        isValidString(data.platform, 0, 100) &&
+        data.featured is bool &&
+        data.status is string &&
+        data.status in ['published', 'draft'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      let allowedFields = [
+        'storeName',
+        'tagline',
+        'whatsappNumber',
+        'supportEmail',
+        'currencySymbol',
+        'currencyCode',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, ['storeName']) &&
+        isValidString(data.storeName, 1, 80) &&
+        isValidOptionalString(data, 'tagline', 0, 240) &&
+        isValidOptionalString(data, 'whatsappNumber', 0, 25) &&
+        isValidOptionalEmail(data, 'supportEmail', 120) &&
+        isValidOptionalString(data, 'currencySymbol', 0, 10) &&
+        isValidOptionalString(data, 'currencyCode', 0, 10) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidGitHubConfig(data) {
+      let allowedFields = [
+        'repo',
+        'branch',
+        'folder',
+        'token',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'repo',
+        'branch',
+        'folder',
+        'token'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, requiredFields) &&
+        isValidString(data.repo, 0, 140) &&
+        isValidString(data.branch, 0, 80) &&
+        isValidString(data.folder, 0, 140) &&
+        isValidString(data.token, 0, 300) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // ---------------------------------------------------------------
+    // Collections
+    // ---------------------------------------------------------------
+
+    // 1. Product catalog
+    //    Public/admin reads allowed (admin.html reads drafts & published;
+    //    storefront queries status == 'published').
+    //    Creates and updates enforce strict schema validation and keep
+    //    createdAt immutable.
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isValidProduct(request.resource.data);
+      allow update: if isValidProduct(request.resource.data) &&
+        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if true;
+    }
+
+    // 2. Public storefront settings (e.g. WhatsApp checkout number, store name)
+    match /settings/store {
+      allow get: if true;
+      allow list: if true;
+      allow create, update: if isValidStoreSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // 3. GitHub upload configuration (persisted across browsers/sessions
+    //    per owner request without a login screen on admin.html).
+    //    WARNING: Use a fine-grained PAT scoped strictly to the single
+    //    image-assets repository (`Contents: Read and write`) until
+    //    Firebase Auth is enabled.
+    match /admin_secrets/github {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isValidGitHubConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    // 4. Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

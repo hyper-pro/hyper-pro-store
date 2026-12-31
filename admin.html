@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — Hyper Pro Store</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="./assets/hyper-pro-logo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/store.css" />
+  <link rel="stylesheet" href="./css/admin.css" />
+</head>
+<body class="admin-body">
+  <!-- Direct Console Shell (No Login Required) -->
+  <div id="adminShell" class="admin-shell">
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div style="display:flex; align-items:center; gap:18px;">
+          <a href="./index.html" class="brand" title="Open storefront">
+            <span class="brand-mark" aria-hidden="true">
+              <img src="./assets/hyper-pro-logo.png" alt="Hyper Pro logo" class="brand-logo-img" />
+            </span>
+            <span>Hyper Pro</span>
+          </a>
+
+          <nav class="admin-nav-tabs" aria-label="Admin sections">
+            <button type="button" class="admin-tab is-active" data-view="products">Products</button>
+            <button type="button" class="admin-tab" data-view="editor" id="editorNavTab">Add Product</button>
+            <button type="button" class="admin-tab" data-view="settings">Settings</button>
+          </nav>
+        </div>
+
+        <div class="admin-user-actions">
+          <a href="./index.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">View Store</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- Permission / Setup notice -->
+      <div id="adminNotice" class="notice-banner is-error" hidden></div>
+
+      <!-- VIEW: Products List -->
+      <section id="view-products" class="view-panel is-active">
+        <div class="panel-header">
+          <div>
+            <h2>Products</h2>
+            <p>Add, edit, tag, or remove software releases shown in your storefront.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="seedSamplesBtn" class="btn btn-secondary btn-sm">Add Sample Products</button>
+            <button type="button" id="newProductBtn" class="btn btn-primary btn-sm">+ New Product</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Products</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Published</div>
+            <div class="kpi-value" id="kpiPublished">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Paid (WhatsApp)</div>
+            <div class="kpi-value" id="kpiPaid">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Free Downloads</div>
+            <div class="kpi-value" id="kpiFree">0</div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="search-wrap" style="min-width: 260px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="adminSearchInput" type="search" class="search-input" placeholder="Search products..." />
+            </div>
+            <span id="adminTableCount" class="result-count">0 items</span>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Tags</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminProductsTbody">
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:36px; color:var(--ink-muted);">
+                    Loading products...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: Product Editor (Add / Edit) -->
+      <section id="view-editor" class="view-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="editorHeading">Add New Product</h2>
+            <p id="editorSubheading">Fill out the details below. Photos upload directly to your GitHub repository.</p>
+          </div>
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary btn-sm">&larr; Back to Products</button>
+        </div>
+
+        <form id="productForm">
+          <div class="form-layout">
+            <!-- Left Column -->
+            <div>
+              <div class="form-card">
+                <h3 class="form-card-title">Product Details</h3>
+                <p class="form-card-desc">Core identity shown on the storefront card and detail modal.</p>
+
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="prodProductId">
+                      Product ID *
+                      <span class="field-hint">Sent in WhatsApp msg</span>
+                    </label>
+                    <input id="prodProductId" type="text" class="input input-mono" placeholder="HP-001" required maxlength="40" />
+                  </div>
+                  <div class="field">
+                    <label for="prodCategory">Category *</label>
+                    <select id="prodCategory" class="select" required>
+                      <option value="Desktop">Desktop</option>
+                      <option value="Web App">Web App</option>
+                      <option value="Mobile">Mobile</option>
+                      <option value="Plugin">Plugin</option>
+                      <option value="Developer Kit">Developer Kit</option>
+                      <option value="Template">Template</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="prodName">Product Name *</label>
+                  <input id="prodName" type="text" class="input" placeholder="e.g. Hyper Studio Pro" required maxlength="120" />
+                </div>
+
+                <div class="field">
+                  <label for="prodTagline">
+                    Short Tagline
+                    <span class="field-hint">Shown on card (1–2 lines)</span>
+                  </label>
+                  <input id="prodTagline" type="text" class="input" placeholder="Fast cross-platform workspace manager for developers." maxlength="240" />
+                </div>
+
+                <div class="field">
+                  <label for="prodDescription">
+                    Full Product Description
+                    <span class="field-hint">Line breaks are preserved</span>
+                  </label>
+                  <textarea id="prodDescription" class="textarea" placeholder="Describe features, requirements, what's included in the license, and support details..." maxlength="10000"></textarea>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="prodVersion">Version</label>
+                    <input id="prodVersion" type="text" class="input input-mono" placeholder="1.0.0" maxlength="40" />
+                  </div>
+                  <div class="field">
+                    <label for="prodPlatform">Platform</label>
+                    <input id="prodPlatform" type="text" class="input" placeholder="Windows · macOS · Web" maxlength="100" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pricing & Delivery -->
+              <div class="form-card">
+                <h3 class="form-card-title">Pricing &amp; Delivery</h3>
+                <p class="form-card-desc">Paid items route to WhatsApp checkout. Free items open a direct download link in a new tab.</p>
+
+                <label class="toggle-row" for="prodIsFree">
+                  <div>
+                    <div class="toggle-row-title">This product is Free</div>
+                    <div class="toggle-row-sub">Replaces WhatsApp checkout with a direct download link.</div>
+                  </div>
+                  <input id="prodIsFree" type="checkbox" class="switch" />
+                </label>
+
+                <div id="paidPriceFields" class="form-grid-2" style="margin-top: 14px;">
+                  <div class="field">
+                    <label for="prodPrice">Price *</label>
+                    <input id="prodPrice" type="number" class="input input-mono" min="0" max="100000000" step="0.01" placeholder="29.00" />
+                  </div>
+                  <div class="field">
+                    <label for="prodCurrency">
+                      Currency Symbol
+                      <span class="field-hint">Blank = store default</span>
+                    </label>
+                    <input id="prodCurrency" type="text" class="input input-mono" placeholder="$, Rs., €" maxlength="10" />
+                  </div>
+                </div>
+
+                <div id="freeLinkBox" class="free-link-box">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="prodDownloadUrl">Download Link (URL) *</label>
+                    <input id="prodDownloadUrl" type="url" class="input input-mono" placeholder="https://github.com/your-org/app/releases/latest" maxlength="1000" />
+                    <span class="field-hint">When a user clicks Download/Purchase, this link opens in a new tab.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tags -->
+              <div class="form-card">
+                <h3 class="form-card-title">Tags &amp; Badges</h3>
+                <p class="form-card-desc">Add labels such as Limited, Epic, New, or any custom tag (max 10).</p>
+
+                <div class="tags-preset-row" id="tagPresetRow">
+                  <button type="button" class="tag-preset-btn" data-preset="Epic">+ Epic</button>
+                  <button type="button" class="tag-preset-btn" data-preset="Limited">+ Limited</button>
+                  <button type="button" class="tag-preset-btn" data-preset="New">+ New</button>
+                  <button type="button" class="tag-preset-btn" data-preset="Pro">+ Pro</button>
+                  <button type="button" class="tag-preset-btn" data-preset="Best Seller">+ Best Seller</button>
+                  <button type="button" class="tag-preset-btn" data-preset="Early Access">+ Early Access</button>
+                </div>
+
+                <div class="tag-input-row">
+                  <input id="customTagInput" type="text" class="input" placeholder="Type a custom tag and press Enter..." maxlength="30" />
+                  <button type="button" id="addCustomTagBtn" class="btn btn-secondary">Add</button>
+                </div>
+
+                <div id="selectedTagsList" class="selected-tags-list"></div>
+              </div>
+            </div>
+
+            <!-- Right Column: Media & Publishing -->
+            <div>
+              <div class="form-card">
+                <h3 class="form-card-title">Visibility</h3>
+                <div class="field">
+                  <label for="prodStatus">Status</label>
+                  <select id="prodStatus" class="select">
+                    <option value="published">Published (Visible on store)</option>
+                    <option value="draft">Draft (Hidden)</option>
+                  </select>
+                </div>
+                <label class="toggle-row" for="prodFeatured" style="margin-top: 8px;">
+                  <div>
+                    <div class="toggle-row-title">Featured release</div>
+                    <div class="toggle-row-sub">Prioritize at the top of the catalog.</div>
+                  </div>
+                  <input id="prodFeatured" type="checkbox" class="switch" />
+                </label>
+              </div>
+
+              <!-- Cover Photo -->
+              <div class="form-card">
+                <h3 class="form-card-title">Cover Photo</h3>
+                <p class="form-card-desc">Uploads to your GitHub repo or paste a direct image URL.</p>
+
+                <div id="coverDropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload cover photo to GitHub">
+                  <strong>Click or drop cover photo</strong>
+                  <span>PNG, JPG, WebP up to 8 MB</span>
+                  <input id="coverFileInput" type="file" accept="image/*" hidden />
+                </div>
+                <div id="coverUploadStatus" class="upload-status"></div>
+
+                <div id="coverPreview" class="cover-preview">
+                  <img id="coverPreviewImg" src="" alt="Cover preview" />
+                  <button type="button" id="removeCoverBtn" class="cover-remove-btn">Remove</button>
+                </div>
+
+                <div class="field" style="margin-top: 12px;">
+                  <label for="prodCoverUrl">Cover Image URL</label>
+                  <input id="prodCoverUrl" type="url" class="input input-mono" placeholder="https://raw.githubusercontent.com/..." maxlength="1000" />
+                </div>
+              </div>
+
+              <!-- Gallery Photos -->
+              <div class="form-card">
+                <h3 class="form-card-title">Product Gallery</h3>
+                <p class="form-card-desc">Additional screenshots shown in the product detail modal (max 20).</p>
+
+                <div id="galleryDropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload gallery photos to GitHub">
+                  <strong>Click or drop gallery photos</strong>
+                  <span>Select one or multiple images</span>
+                  <input id="galleryFileInput" type="file" accept="image/*" multiple hidden />
+                </div>
+                <div id="galleryUploadStatus" class="upload-status"></div>
+
+                <div class="input-with-btn" style="margin-top: 10px;">
+                  <input id="galleryUrlInput" type="url" class="input input-mono" placeholder="Or paste image URL..." />
+                  <button type="button" id="addGalleryUrlBtn" class="btn btn-secondary btn-sm">Add</button>
+                </div>
+
+                <div id="galleryAdminGrid" class="gallery-admin-grid"></div>
+              </div>
+
+              <div class="form-sticky-footer">
+                <button type="button" id="cancelEditBtn2" class="btn btn-secondary">Cancel</button>
+                <button type="submit" id="saveProductBtn" class="btn btn-primary btn-lg">Save Product</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW: Settings -->
+      <section id="view-settings" class="view-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Settings</h2>
+            <p>Configure your WhatsApp checkout number, store identity, and GitHub image repository.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- Public Store Settings -->
+          <div class="form-card">
+            <h3 class="form-card-title">Store &amp; WhatsApp Checkout</h3>
+            <p class="form-card-desc">Saved to <code>settings/store</code> (readable by the public storefront).</p>
+
+            <form id="storeSettingsForm">
+              <div class="field">
+                <label for="setStoreName">Store Name *</label>
+                <input id="setStoreName" type="text" class="input" placeholder="Hyper Pro" required maxlength="80" />
+              </div>
+
+              <div class="field">
+                <label for="setTagline">Hero Tagline</label>
+                <textarea id="setTagline" class="textarea" style="min-height: 82px;" placeholder="Short tagline shown under the hero headline..." maxlength="240"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="setWhatsapp">
+                  WhatsApp Number *
+                  <span class="field-hint">With country code, no +</span>
+                </label>
+                <input id="setWhatsapp" type="text" class="input input-mono" placeholder="94771234567" maxlength="25" />
+                <span class="field-hint" id="waPreviewHint">Example: 94771234567 (Sri Lanka)</span>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="setCurrencySymbol">Currency Symbol</label>
+                  <input id="setCurrencySymbol" type="text" class="input input-mono" placeholder="$" maxlength="10" />
+                </div>
+                <div class="field">
+                  <label for="setCurrencyCode">Currency Code</label>
+                  <input id="setCurrencyCode" type="text" class="input input-mono" placeholder="USD" maxlength="10" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="setSupportEmail">Support Email</label>
+                <input id="setSupportEmail" type="email" class="input" placeholder="support@hyperpro.dev" maxlength="120" />
+              </div>
+
+              <button type="submit" id="saveStoreSettingsBtn" class="btn btn-primary" style="margin-top: 6px;">
+                Save Store Settings
+              </button>
+            </form>
+          </div>
+
+          <!-- Private GitHub Repo Settings -->
+          <div class="form-card">
+            <h3 class="form-card-title">GitHub Image Storage</h3>
+            <p class="form-card-desc">
+              Product cover and gallery photos are committed to this repo. Settings and token are
+              saved to <strong>Firestore</strong> (<code>admin_secrets/github</code>) and cached
+              in your browser so they stay saved across reloads and devices.
+            </p>
+
+            <form id="githubSettingsForm">
+              <div class="field">
+                <label for="ghRepo">
+                  GitHub Repository *
+                  <span class="field-hint">owner/repo</span>
+                </label>
+                <input id="ghRepo" type="text" class="input input-mono" placeholder="username/hyper-pro-assets" maxlength="140" />
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="ghBranch">Branch</label>
+                  <input id="ghBranch" type="text" class="input input-mono" placeholder="main" maxlength="80" />
+                </div>
+                <div class="field">
+                  <label for="ghFolder">Upload Folder</label>
+                  <input id="ghFolder" type="text" class="input input-mono" placeholder="assets/products" maxlength="140" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="ghToken">
+                  GitHub Personal Access Token *
+                  <span class="field-hint">Needs Contents: Read &amp; Write</span>
+                </label>
+                <div class="input-with-btn">
+                  <input id="ghToken" type="password" class="input input-mono" placeholder="github_pat_... or ghp_..." maxlength="300" autocomplete="off" />
+                  <button type="button" id="toggleTokenVisBtn" class="btn btn-secondary btn-sm">Show</button>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
+                <button type="button" id="testGithubBtn" class="btn btn-secondary">Test Connection</button>
+                <button type="submit" id="saveGithubSettingsBtn" class="btn btn-primary">Save GitHub Settings</button>
+              </div>
+
+              <div id="githubConnectionStatus" class="connection-status" role="status"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Firebase SDK v13.5.1 (Compat — works on file://, localhost & GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics-compat.js"></script>
+  <script src="./js/firebase-config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/github-uploader.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>
