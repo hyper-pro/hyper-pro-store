@@ -12,7 +12,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/store.css" />
 
@@ -27,12 +27,22 @@
   </script>
 </head>
 <body>
+  <!-- Ambient Neon Glass Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-blob blob-pink"></div>
+    <div class="ambient-blob blob-purple"></div>
+    <div class="ambient-blob blob-cyan"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+
   <!-- Header -->
   <header class="site-header">
     <div class="container nav-inner">
       <a href="./index.html" class="brand" aria-label="Hyper Pro Store home">
         <span class="brand-mark" aria-hidden="true">
-          <img src="./assets/hyper-pro-logo.png" alt="Hyper Pro logo" class="brand-logo-img" />
+          <span class="brand-mark-inner">
+            <img src="./assets/hyper-pro-logo.png" alt="Hyper Pro logo" class="brand-logo-img" />
+          </span>
         </span>
         <span id="brandStoreName">Hyper Pro</span>
         <span class="brand-sub">Software Store</span>
@@ -59,7 +69,7 @@
             <span class="hero-kicker-dot" aria-hidden="true"></span>
             <span>Official Software Release Catalog</span>
           </div>
-          <h1 class="hero-title">Software built to work quietly and fast.</h1>
+          <h1 class="hero-title">Software built to work <span class="text-gradient-animated">quietly and fast.</span></h1>
           <p class="hero-subtitle" id="heroTagline">
             Explore desktop applications, web utilities, and developer tools crafted by Hyper Pro.
             Paid licenses are processed directly over WhatsApp; free editions download immediately.

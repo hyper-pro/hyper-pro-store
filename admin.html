@@ -9,12 +9,20 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/store.css" />
   <link rel="stylesheet" href="./css/admin.css" />
 </head>
 <body class="admin-body">
+  <!-- Ambient Neon Glass Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-blob blob-pink"></div>
+    <div class="ambient-blob blob-purple"></div>
+    <div class="ambient-blob blob-cyan"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+
   <!-- Direct Console Shell (No Login Required) -->
   <div id="adminShell" class="admin-shell">
     <header class="admin-header">
@@ -22,7 +30,9 @@
         <div style="display:flex; align-items:center; gap:18px;">
           <a href="./index.html" class="brand" title="Open storefront">
             <span class="brand-mark" aria-hidden="true">
-              <img src="./assets/hyper-pro-logo.png" alt="Hyper Pro logo" class="brand-logo-img" />
+              <span class="brand-mark-inner">
+                <img src="./assets/hyper-pro-logo.png" alt="Hyper Pro logo" class="brand-logo-img" />
+              </span>
             </span>
             <span>Hyper Pro</span>
           </a>
